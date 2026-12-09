@@ -10,12 +10,13 @@ jobs:
   test:
     name: Run backend tests
     runs-on: ubuntu-latest
+    timeout-minutes: 8
+    container:
+      image: node:22-bookworm
 
     services:
       mongodb:
         image: mongo:8.0
-        ports:
-          - 27017/tcp
         options: >-
           --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 })'"
           --health-interval 5s
@@ -25,18 +26,30 @@ jobs:
     steps:
       - uses: actions/checkout@v3
 
-      - name: Use Node.js 22
-        uses: actions/setup-node@v3
-        with:
-          node-version: 22
-
       - name: Install dependencies
         run: npm ci
         working-directory: ./backend
 
       - name: Run backend tests
-        run: npm test
+        run: |
+          node - <<'JS'
+          const { MongoClient } = require('mongodb');
+          const client = new MongoClient(process.env.MONGO_ATLAS_URI_TESTS, {
+              serverSelectionTimeoutMS: 5000
+          });
+          (async () => {
+              try {
+                  await client.db().command({ ping: 1 });
+              } finally {
+                  await client.close();
+              }
+          })().catch(error => {
+              console.error('Cannot reach the disposable MongoDB service:', error.message);
+              process.exitCode = 1;
+          });
+          JS
+          npm test
         working-directory: ./backend
         env:
           NODE_ENV: test
-          MONGO_ATLAS_URI_TESTS: mongodb://127.0.0.1:${{ job.services.mongodb.ports[27017] }}/deportes_ci_tests
+          MONGO_ATLAS_URI_TESTS: mongodb://mongodb:27017/deportes_ci_tests
