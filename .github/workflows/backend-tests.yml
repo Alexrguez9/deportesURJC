@@ -10,52 +10,45 @@ jobs:
   test:
     name: Run backend tests
     runs-on: ubuntu-latest
+    timeout-minutes: 8
+    container:
+      image: node:22-bookworm
 
-    env:
-      NODE_ENV: test
-      MONGO_ATLAS_URI_TESTS: ${{ secrets.MONGO_ATLAS_URI_TESTS }}
-      ATLAS_PUBLIC_KEY: ${{ secrets.ATLAS_PUBLIC_KEY_TESTS }}
-      ATLAS_PRIVATE_KEY: ${{ secrets.ATLAS_PRIVATE_KEY_TESTS }}
-      ATLAS_PROJECT_ID: ${{ secrets.ATLAS_PROJECT_ID_TESTS }}
-      ATLAS_API_URL: "https://cloud.mongodb.com/api/atlas/v1.0"
-      SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+    services:
+      mongodb:
+        image: mongo:8.0
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 })'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
 
     steps:
       - uses: actions/checkout@v3
 
-      - name: Use Node.js 18
-        uses: actions/setup-node@v3
-        with:
-          node-version: 18
-
       - name: Install dependencies
-        run: npm install
+        run: npm ci
         working-directory: ./backend
-
-      - name: Get public IP
-        id: ip
-        run: echo "ip=$(curl -s https://api.ipify.org)" >> $GITHUB_OUTPUT
-
-      - name: Add IP to MongoDB Atlas whitelist
-        run: |
-          echo "🔐 Añadiendo IP ${{ steps.ip.outputs.ip }} a MongoDB Atlas..."
-          curl -s -u "${ATLAS_PUBLIC_KEY}:${ATLAS_PRIVATE_KEY}" \
-            --digest \
-            -H "Content-Type: application/json" \
-            -X POST "${ATLAS_API_URL}/groups/${ATLAS_PROJECT_ID}/accessList" \
-            --data "[{\"ipAddress\": \"${{ steps.ip.outputs.ip }}\", \"comment\": \"GitHub Actions runner\"}]"
-        env:
-          ATLAS_API_URL: ${{ env.ATLAS_API_URL }}
 
       - name: Run backend tests
-        run: npm test
-        working-directory: ./backend
-
-      - name: Remove IP from whitelist
-        if: always()
         run: |
-          echo "🧹 Eliminando IP ${{ steps.ip.outputs.ip }} de la whitelist..."
-          curl -s -u "${ATLAS_PUBLIC_KEY}:${ATLAS_PRIVATE_KEY}" \
-            --digest \
-            -H "Content-Type: application/json" \
-            -X DELETE "${ATLAS_API_URL}/groups/${ATLAS_PROJECT_ID}/accessList/${{ steps.ip.outputs.ip }}"
+          node - <<'JS'
+          const mongoose = require('mongoose');
+          (async () => {
+              try {
+                  await mongoose.connect(process.env.MONGO_ATLAS_URI_TESTS, { serverSelectionTimeoutMS: 5000 });
+                  await mongoose.connection.db.command({ ping: 1 });
+                  console.log('Mongoose can reach the disposable MongoDB service');
+              } finally {
+                  await mongoose.disconnect();
+              }
+          })().catch(error => {
+              console.error('Cannot reach the disposable MongoDB service:', error.message);
+              process.exitCode = 1;
+          });
+          JS
+          npm test -- --runInBand
+        working-directory: ./backend
+        env:
+          NODE_ENV: test
+          MONGO_ATLAS_URI_TESTS: mongodb://mongodb:27017/deportes_ci_tests?directConnection=true

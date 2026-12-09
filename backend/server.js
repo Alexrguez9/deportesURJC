@@ -3,7 +3,7 @@ const session = require('express-session');
 const initDB = require('./config/db');
 const cors = require('cors');
 const mailsRouters = require('./app/routes/mail');
-const MongoStore = require('connect-mongo');
+const { MongoStore } = require('connect-mongo');
 
 const app = express();
 const port = process.env.BACKEND_PORT;
@@ -92,9 +92,8 @@ if (require.main === module) {
         console.log(`La app está en línea en el puerto ${port}`);
         initDB();
     });
-} else {
-    initDB(); // Also initialize for tests
 }
+// Test suites initialize and close their own database connection.
 
 // Exportamos para usarlo en tests
 module.exports = app;

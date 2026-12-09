@@ -10,13 +10,14 @@ throw new Error(`❌ No se recibió la URI de MongoDB (${process.env.NODE_ENV})`
 }
 
 if (!uri.startsWith('mongodb+srv://') && !uri.startsWith('mongodb://')) {
-  console.warn('⚠️  MongoDB URI does not start with expected protocol: ' + uri);
+  throw new Error('MongoDB URI must start with mongodb:// or mongodb+srv://');
 }
 
 module.exports = async () => {
   try {
     await mongoose.connect(uri);
-  } catch (error) {
-    console.error('❌ Error conectando a la base de datos', error);
+  } catch {
+    // Driver errors can contain credentials. Do not log the URI or raw error.
+    console.error('❌ Error conectando a la base de datos');
   }
 };

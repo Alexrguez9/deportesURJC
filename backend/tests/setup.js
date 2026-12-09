@@ -1,12 +1,15 @@
 const mongoose = require('mongoose');
+const os = require('node:os');
 
 jest.setTimeout(20000); // 20 seconds timeout for tests
 
 beforeAll(async () => {
   await mongoose.connect(process.env.MONGO_ATLAS_URI_TESTS, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true
+    serverSelectionTimeoutMS: 5000,
+    // NODE-7832: Jest cannot dynamically import the driver's OS adapter.
+    runtimeAdapters: { os }
   });
+  await mongoose.connection.db.command({ ping: 1 });
 });
 
 afterAll(async () => {
