@@ -6,7 +6,6 @@ test('persists and removes a session in the MongoDB store', async () => {
     const store = MongoStore.create({
         mongoUrl: process.env.MONGO_ATLAS_URI_TESTS,
         collectionName: 'sessions_ci',
-        autoRemove: 'disabled',
         ttl: 60 * 60
     });
     const set = promisify(store.set.bind(store));
