@@ -1,4 +1,5 @@
 const { randomUUID } = require('node:crypto');
+const os = require('node:os');
 const { promisify } = require('node:util');
 const { MongoStore } = require('connect-mongo');
 
@@ -6,6 +7,8 @@ test('persists and removes a session in the MongoDB store', async () => {
     const store = MongoStore.create({
         mongoUrl: process.env.MONGO_ATLAS_URI_TESTS,
         collectionName: 'sessions_ci',
+        // NODE-7832: keep the workaround scoped to Jest.
+        mongoOptions: { runtimeAdapters: { os }, serverSelectionTimeoutMS: 5000 },
         ttl: 60 * 60
     });
     const set = promisify(store.set.bind(store));
