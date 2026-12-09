@@ -3,7 +3,8 @@ const mongoose = require('mongoose');
 jest.setTimeout(20000); // 20 seconds timeout for tests
 
 beforeAll(async () => {
-  await mongoose.connect(process.env.MONGO_ATLAS_URI_TESTS);
+  await mongoose.connect(process.env.MONGO_ATLAS_URI_TESTS, { serverSelectionTimeoutMS: 5000 });
+  await mongoose.connection.db.command({ ping: 1 });
 });
 
 afterAll(async () => {

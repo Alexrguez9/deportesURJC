@@ -33,23 +33,22 @@ jobs:
       - name: Run backend tests
         run: |
           node - <<'JS'
-          const { MongoClient } = require('mongodb');
-          const client = new MongoClient(process.env.MONGO_ATLAS_URI_TESTS, {
-              serverSelectionTimeoutMS: 5000
-          });
+          const mongoose = require('mongoose');
           (async () => {
               try {
-                  await client.db().command({ ping: 1 });
+                  await mongoose.connect(process.env.MONGO_ATLAS_URI_TESTS, { serverSelectionTimeoutMS: 5000 });
+                  await mongoose.connection.db.command({ ping: 1 });
+                  console.log('Mongoose can reach the disposable MongoDB service');
               } finally {
-                  await client.close();
+                  await mongoose.disconnect();
               }
           })().catch(error => {
               console.error('Cannot reach the disposable MongoDB service:', error.message);
               process.exitCode = 1;
           });
           JS
-          npm test
+          npm test -- --runInBand
         working-directory: ./backend
         env:
           NODE_ENV: test
-          MONGO_ATLAS_URI_TESTS: mongodb://mongodb:27017/deportes_ci_tests
+          MONGO_ATLAS_URI_TESTS: mongodb://mongodb:27017/deportes_ci_tests?directConnection=true

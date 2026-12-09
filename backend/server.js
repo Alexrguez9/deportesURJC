@@ -92,9 +92,8 @@ if (require.main === module) {
         console.log(`La app está en línea en el puerto ${port}`);
         initDB();
     });
-} else {
-    initDB(); // Also initialize for tests
 }
+// Test suites initialize and close their own database connection.
 
 // Exportamos para usarlo en tests
 module.exports = app;
