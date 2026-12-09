@@ -2,11 +2,9 @@ name: CI - Frontend Tests
 
 on:
   push:
-    branches:
-      - '**'
+    branches: [main, 'release*']
   pull_request:
-    branches:
-      - '**'
+  workflow_dispatch:
 
 jobs:
   test:
