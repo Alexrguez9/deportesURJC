@@ -32,7 +32,7 @@ const reservationSchema = new mongoose.Schema({
 const Facility = require('./facility'); 
 
 // Middleware to calculate the total price before saving the reservation
-reservationSchema.pre('save', async function(next) {
+reservationSchema.pre('save', async function() {
   const reservation = this;
   const facility = await Facility.findById(reservation.facilityId);
 
@@ -41,8 +41,6 @@ reservationSchema.pre('save', async function(next) {
   }
   const duration = (reservation.endDate - reservation.initDate) / (30 * 60 * 1000); // Duration in half hours
   reservation.totalPrice = parseFloat((duration * facility.priceForHalfHour).toFixed(2));
-  
-  next();
 });
 
 
