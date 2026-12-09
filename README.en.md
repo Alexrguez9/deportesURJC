@@ -1,5 +1,3 @@
-Claro. Te lo dejo como **`README.en.md`**, listo para copiar y subir al repositorio.
-
 # DeportesURJC - University Sports Management Web App
 
 This project is part of my Final Degree Project and is built using the **MERN stack**: **MongoDB Atlas**, **Express.js**, **React**, and **Node.js**.
